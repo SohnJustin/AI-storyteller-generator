@@ -25,7 +25,11 @@ export async function POST(request: Request) {
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create the new user
+    // Create the new user.
+    // Use an explicit `select` so the bcrypt password hash (and any other
+    // sensitive column, e.g. verificationToken) can never leave the DB layer.
+    // Previously the full Prisma record — including the password hash — was
+    // returned to the client in the signup response.
     const newUser = await prisma.user.create({
       data: {
         email,
@@ -33,6 +37,7 @@ export async function POST(request: Request) {
         fName,
         lName,
       },
+      select: { id: true, email: true, fName: true, lName: true },
     });
 
     return NextResponse.json({ message: "User created", user: newUser });
